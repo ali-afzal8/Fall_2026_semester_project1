@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Brain Tumor Detection</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:#0a0a0f;--surface:#111118;--surface2:#1a1a24;
+    --border:#ffffff0f;--border2:#ffffff18;
+    --text:#f0f0f5;--muted:#8888aa;
+    --accent:#7c6aff;--accent2:#a78bfa;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(124,106,255,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(124,106,255,0.04) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0;}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 24px;position:relative;z-index:1;}
+  header{padding:28px 0 20px;border-bottom:1px solid var(--border);margin-bottom:36px;}
+  .hdr{display:flex;align-items:center;gap:14px;}
+  .logo{width:42px;height:42px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;}
+  .hdr-text h1{font-family:'Syne',sans-serif;font-size:19px;font-weight:800;}
+  .hdr-text p{font-size:12px;color:var(--muted);margin-top:2px;}
+  .badge{margin-left:auto;background:rgba(124,106,255,0.12);border:1px solid rgba(124,106,255,0.25);color:var(--accent2);font-size:11px;font-weight:500;padding:4px 12px;border-radius:20px;}
+
+  .grid{display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:start;}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden;}
+  .ph{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .ph h2{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);}
+  .pb{padding:20px;}
+
+  .dropzone{border:2px dashed var(--border2);border-radius:12px;padding:36px 20px;text-align:center;cursor:pointer;transition:all .2s;position:relative;}
+  .dropzone:hover,.dropzone.over{border-color:var(--accent);background:rgba(124,106,255,0.04);}
+  .dropzone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;}
+  .drop-icon{font-size:36px;margin-bottom:10px;}
+  .drop-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:4px;}
+  .drop-sub{font-size:12px;color:var(--muted);}
+  .fmts{margin-top:10px;display:flex;gap:5px;justify-content:center;}
+  .fmt{background:var(--surface2);border:1px solid var(--border);font-size:10px;color:var(--muted);padding:2px 7px;border-radius:4px;}
+
+  #preview-wrap{margin-top:14px;display:none;}
+  #preview-img{width:100%;border-radius:8px;border:1px solid var(--border);display:block;}
+  .fname{margin-top:6px;font-size:11px;color:var(--muted);}
+  .fname span{color:var(--text);font-weight:500;}
+
+  #analyze-btn{width:100%;margin-top:14px;padding:13px;background:linear-gradient(135deg,var(--accent),#6040f0);color:#fff;border:none;border-radius:10px;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:opacity .2s,transform .1s;display:none;}
+  #analyze-btn:hover{opacity:.9;transform:translateY(-1px);}
+  #analyze-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+
+  #loading{display:none;text-align:center;padding:48px 24px;}
+  .spinner{width:36px;height:36px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 14px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .load-text{font-size:13px;color:var(--muted);}
+  .load-sub{font-size:11px;color:var(--muted);margin-top:4px;opacity:.6;}
+
+  #results{display:none;}
+  #empty{text-align:center;padding:72px 24px;color:var(--muted);}
+  #empty .ei{font-size:56px;margin-bottom:14px;opacity:.25;}
+  #empty h3{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:6px;color:var(--text);}
+  #empty p{font-size:13px;}
+
+  #reset-btn{background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:9px 18px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;margin-bottom:14px;}
+  #reset-btn:hover{color:var(--text);border-color:var(--border2);}
+
+  /* Detection overview */
+  .det-overview{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+  .img-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+  .img-card img{width:100%;display:block;aspect-ratio:1;object-fit:cover;}
+  .img-lbl{padding:9px 12px;font-size:11px;color:var(--muted);font-weight:500;text-align:center;border-top:1px solid var(--border);}
+  .img-card.highlight{border:2px solid var(--accent);}
+  .img-card.highlight .img-lbl{color:var(--accent2);font-weight:700;}
+
+  /* Detection cards */
+  .det-card{border-radius:14px;padding:20px;margin-bottom:14px;border:1px solid;position:relative;overflow:hidden;}
+  .det-card::before{content:'';position:absolute;top:0;right:0;width:160px;height:160px;border-radius:50%;background:currentColor;opacity:.04;transform:translate(40px,-40px);}
+  .det-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;}
+  .det-label{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;text-transform:capitalize;letter-spacing:-.5px;}
+  .det-type{font-size:11px;font-weight:600;padding:3px 10px;border-radius:16px;background:rgba(255,255,255,.1);}
+  .det-conf{font-size:12px;color:rgba(255,255,255,.7);margin-bottom:8px;}
+  .conf-track{background:rgba(255,255,255,.1);border-radius:3px;height:4px;margin-bottom:12px;}
+  .conf-fill{height:100%;border-radius:3px;background:rgba(255,255,255,.6);transition:width .8s ease;}
+  .det-desc{font-size:12px;color:rgba(255,255,255,.75);line-height:1.7;}
+  .risk-row{display:flex;align-items:center;gap:6px;margin-top:10px;}
+  .risk-lbl{font-size:11px;color:rgba(255,255,255,.5);}
+  .risk-val{font-size:11px;font-weight:600;background:rgba(255,255,255,.15);padding:2px 8px;border-radius:8px;}
+  .yolo-badge{font-size:10px;background:rgba(255,255,255,.1);padding:2px 8px;border-radius:8px;margin-top:6px;display:inline-block;}
+
+  /* Prob bars */
+  .prob-section{margin-bottom:14px;}
+  .prob-title{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+  .prob-row{margin-bottom:8px;}
+  .prob-row-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;}
+  .prob-name{color:var(--text);text-transform:capitalize;}
+  .prob-pct{color:var(--muted);font-weight:500;}
+  .prob-track{background:var(--surface2);border-radius:3px;height:5px;overflow:hidden;}
+  .prob-fill{height:100%;border-radius:3px;transition:width 1s ease;}
+
+  /* Crop images per detection */
+  .crop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+
+  #error-msg{display:none;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#fca5a5;border-radius:10px;padding:12px 14px;font-size:12px;margin-top:10px;}
+
+  @media(max-width:860px){.grid{grid-template-columns:1fr;}.det-overview{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="hdr">
+      <div class="logo">🧠</div>
+      <div class="hdr-text">
+        <h1>NeuroScan AI</h1>
+        <p>YOLO Detection + EfficientNet Classification</p>
+      </div>
+      <div class="badge">YOLO mAP50 95.5% · Classifier 91%</div>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- Upload panel -->
+    <div>
+      <div class="panel">
+        <div class="ph"><div class="dot"></div><h2>Upload MRI Scan</h2></div>
+        <div class="pb">
+          <div class="dropzone" id="dropzone">
+            <input type="file" id="file-input" accept=".jpg,.jpeg,.png"/>
+            <div class="drop-icon">🫧</div>
+            <div class="drop-title">Drop MRI image here</div>
+            <div class="drop-sub">or click to browse</div>
+            <div class="fmts">
+              <span class="fmt">JPG</span><span class="fmt">JPEG</span><span class="fmt">PNG</span>
+            </div>
+          </div>
+          <div id="preview-wrap">
+            <img id="preview-img" src="" alt="Preview"/>
+            <div class="fname">📄 <span id="file-name"></span></div>
+          </div>
+          <button id="analyze-btn" onclick="analyze()">Run Detection + Classification →</button>
+          <div id="error-msg"></div>
+        </div>
+      </div>
+
+      <!-- Pipeline explanation -->
+      <div class="panel" style="margin-top:14px;">
+        <div class="ph"><div class="dot"></div><h2>How it works</h2></div>
+        <div class="pb" style="font-size:12px;color:var(--muted);line-height:1.9;">
+          <div style="margin-bottom:6px;">
+            <span style="color:var(--accent2);font-weight:600;">Step 1 — YOLO Detection</span><br/>
+            Scans the full MRI and draws a bounding box around any tumor region found.
+          </div>
+          <div style="margin-bottom:6px;">
+            <span style="color:var(--accent2);font-weight:600;">Step 2 — Crop &amp; Classify</span><br/>
+            The detected region is cropped and fed into EfficientNetB0 for precise type classification.
+          </div>
+          <div>
+            <span style="color:var(--accent2);font-weight:600;">Step 3 — Grad-CAM</span><br/>
+            Highlights exactly which pixels the classifier focused on inside the crop.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results panel -->
+    <div>
+      <div id="loading">
+        <div class="spinner"></div>
+        <div class="load-text">Running two-stage detection...</div>
+        <div class="load-sub">YOLO → crop → EfficientNet → Grad-CAM</div>
+      </div>
+
+      <div id="results">
+        <button id="reset-btn" onclick="reset()">← Upload another scan</button>
+
+        <!-- Overview images -->
+        <div class="panel" style="margin-bottom:14px;">
+          <div class="ph"><div class="dot"></div><h2>Detection Overview</h2></div>
+          <div class="pb">
+            <div class="det-overview">
+              <div class="img-card">
+                <img id="img-original" src="" alt="Original"/>
+                <div class="img-lbl">Original MRI</div>
+              </div>
+              <div class="img-card highlight">
+                <img id="img-detected" src="" alt="YOLO Detection"/>
+                <div class="img-lbl">⚡ YOLO Detection</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Per-detection results -->
+        <div id="detections-container"></div>
+      </div>
+
+      <div id="empty">
+        <div class="ei">🧠</div>
+        <h3>No scan uploaded yet</h3>
+        <p>Upload an MRI image to begin two-stage analysis</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CLASS_COLORS = {
+  glioma:'#ef4444', meningioma:'#f59e0b',
+  no_tumor:'#22c55e', pituitary:'#3b82f6'
+};
+
+let selectedFile = null;
+
+const dropzone = document.getElementById('dropzone');
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('over'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('over'));
+dropzone.addEventListener('drop', e => { e.preventDefault(); dropzone.classList.remove('over'); if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+document.getElementById('file-input').addEventListener('change', e => { if(e.target.files[0]) handleFile(e.target.files[0]); });
+
+function handleFile(file) {
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('preview-img').src = e.target.result;
+    document.getElementById('preview-wrap').style.display = 'block';
+    document.getElementById('file-name').textContent = file.name;
+    document.getElementById('analyze-btn').style.display = 'block';
+    document.getElementById('error-msg').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function analyze() {
+  if (!selectedFile) return;
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled = true; btn.textContent = 'Analyzing...';
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('empty').style.display = 'none';
+  document.getElementById('error-msg').style.display = 'none';
+
+  const form = new FormData();
+  form.append('file', selectedFile);
+
+  try {
+    const res  = await fetch('/predict', { method:'POST', body:form });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showResults(data);
+  } catch(err) {
+    document.getElementById('error-msg').textContent = '⚠ ' + err.message;
+    document.getElementById('error-msg').style.display = 'block';
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('empty').style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Run Detection + Classification →';
+  }
+}
+
+function showResults(data) {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('img-original').src  = 'data:image/jpeg;base64,' + data.original;
+  document.getElementById('img-detected').src  = 'data:image/jpeg;base64,' + data.detected_img;
+
+  const container = document.getElementById('detections-container');
+  container.innerHTML = '';
+
+  data.detections.forEach((det, i) => {
+    const color = CLASS_COLORS[det.label] || '#7c6aff';
+    const sorted = Object.entries(det.all_probs).sort((a,b) => b[1]-a[1]);
+
+    const probBars = sorted.map(([cls, pct]) => `
+      <div class="prob-row">
+        <div class="prob-row-top">
+          <span class="prob-name">${cls.replace('_',' ')}</span>
+          <span class="prob-pct">${pct.toFixed(1)}%</span>
+        </div>
+        <div class="prob-track">
+          <div class="prob-fill" style="width:${pct}%;background:${CLASS_COLORS[cls]||'#7c6aff'}"></div>
+        </div>
+      </div>`).join('');
+
+    container.innerHTML += `
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="ph"><div class="dot"></div><h2>Tumor ${i+1} — Classification Result</h2></div>
+        <div class="pb">
+
+          <!-- Diagnosis card -->
+          <div class="det-card" style="border-color:${color}40;background:${color}10;color:${color}">
+            <div class="det-top">
+              <div class="det-label">${det.label.replace('_',' ')}</div>
+              <div class="det-type">${det.info.type}</div>
+            </div>
+            <div class="det-conf">Classifier confidence: ${det.confidence.toFixed(1)}%</div>
+            <div class="conf-track"><div class="conf-fill" style="width:${det.confidence}%"></div></div>
+            <div class="det-desc">${det.info.description}</div>
+            <div class="risk-row">
+              <div class="risk-lbl">Risk:</div>
+              <div class="risk-val">${det.info.risk}</div>
+              ${det.yolo_conf > 0 ? `<div class="yolo-badge">YOLO detection: ${det.yolo_conf.toFixed(1)}%</div>` : ''}
+            </div>
+          </div>
+
+          <!-- Prob bars -->
+          <div class="prob-title" style="margin-top:16px">Class probabilities</div>
+          ${probBars}
+
+          <!-- Crop images -->
+          <div class="prob-title" style="margin-top:16px">Visual analysis (tumor region)</div>
+          <div class="crop-grid">
+            <div class="img-card">
+              <img src="data:image/jpeg;base64,${det.crop}" alt="Crop"/>
+              <div class="img-lbl">Cropped region</div>
+            </div>
+            <div class="img-card">
+              <img src="data:image/jpeg;base64,${det.heatmap}" alt="Heatmap"/>
+              <div class="img-lbl">Grad-CAM heatmap</div>
+            </div>
+            <div class="img-card highlight">
+              <img src="data:image/jpeg;base64,${det.cam_overlay}" alt="Overlay"/>
+              <div class="img-lbl">⚡ CAM overlay</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  });
+
+  document.getElementById('results').style.display = 'block';
+}
+
+function reset() {
+  selectedFile = null;
+  document.getElementById('file-input').value = '';
+  document.getElementById('preview-wrap').style.display = 'none';
+  document.getElementById('analyze-btn').style.display = 'none';
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('empty').style.display = 'block';
+  document.getElementById('error-msg').style.display = 'none';
+}
+</script>
+</body>
+</html>
